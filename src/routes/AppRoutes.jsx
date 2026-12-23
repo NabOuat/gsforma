@@ -11,12 +11,12 @@
  */
 
 import React, { Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Box, CircularProgress } from '@mui/material';
 import Layout from '../components/layout/Layout';
 import inzaRoutes from './inza/inzaRoutes';
 
-// Fallback de chargement lazy
+/* ─── Fallback de chargement lazy ─── */
 const PageLoader = () => (
   <Box
     sx={{
@@ -30,22 +30,37 @@ const PageLoader = () => (
   </Box>
 );
 
-const AppRoutes = () => {
+/* ─── Wrapper de transition par page ─────────────────────────
+   key={location.key} force le re-mount à chaque navigation,
+   déclenchant l'animation CSS définie dans globalStyles.css.
+─────────────────────────────────────────────────────────── */
+const AnimatedPage = ({ children }) => {
+  const location = useLocation();
   return (
-    <Layout>
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
-          {/* Routes inza enregistrées dynamiquement */}
-          {inzaRoutes.map(({ path, element }) => (
-            <Route key={path} path={path} element={element} />
-          ))}
-
-          {/* Fallback : page introuvable → redirection accueil */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
-    </Layout>
+    <div key={location.key} className="page-transition">
+      {children}
+    </div>
   );
 };
+
+const AppRoutes = () => {
+  return (
+    <>
+      <Layout>
+        <Suspense fallback={<PageLoader />}>
+          <AnimatedPage>
+            <Routes>
+              {inzaRoutes.map(({ path, element }) => (
+                <Route key={path} path={path} element={element} />
+              ))}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AnimatedPage>
+        </Suspense>
+      </Layout>
+    </>
+  );
+};
+
 
 export default AppRoutes;

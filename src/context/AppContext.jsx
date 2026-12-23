@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import authService from '../services/authService';
 
 const AppContext = createContext(null);
 
@@ -8,22 +9,26 @@ export const AppProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
 
+  // Restaurer la session au chargement
+  useEffect(() => {
+    const session = authService.getStoredSession();
+    if (session) {
+      setUser(session.user);
+      setIsAuthenticated(true);
+    }
+  }, []);
+
   const toggleSidebar = () => setSidebarOpen((prev) => !prev);
 
-  const login = useCallback((credentials) => {
-    // Simulation auth — remplacer par un appel API réel
-    const mockUser = {
-      id: 1,
-      nom: 'AFOR Admin',
-      email: credentials.email,
-      role: 'Administrateur',
-      avatar: 'A',
-    };
-    setUser(mockUser);
+  const login = useCallback(async (credentials) => {
+    const { user: loggedUser, token } = await authService.login(credentials.email, credentials.password);
+    authService.saveSession(loggedUser, token);
+    setUser(loggedUser);
     setIsAuthenticated(true);
   }, []);
 
   const logout = useCallback(() => {
+    authService.clearSession();
     setUser(null);
     setIsAuthenticated(false);
     setPageTitle('Accueil');
@@ -32,14 +37,10 @@ export const AppProvider = ({ children }) => {
   return (
     <AppContext.Provider
       value={{
-        sidebarOpen,
-        toggleSidebar,
-        pageTitle,
-        setPageTitle,
-        isAuthenticated,
-        user,
-        login,
-        logout,
+        sidebarOpen, toggleSidebar,
+        pageTitle, setPageTitle,
+        isAuthenticated, user,
+        login, logout,
       }}
     >
       {children}
